@@ -1,8 +1,12 @@
 # Contributing
 
-Thanks for looking into this. The whole reviewer is bash, and the test suite
-runs offline in about a minute, so you can go from a fresh clone to a passing
-run without an API key.
+Bug reports, documentation fixes and small code fixes are welcome. Open an
+issue before a large change, so that you do not spend time on something that is
+out of scope. One person maintains this project in their spare time. Replies
+are best effort.
+
+The whole reviewer is bash, and the test suite runs offline, so you can go from
+a fresh clone to a passing run without an API key.
 
 ## Getting set up
 
@@ -16,30 +20,35 @@ need a timeout command (`gtimeout` is enough) and `flock`. Also install:
   cannot be skipped by mistake. CI uses the version GitHub's Ubuntu runners
   come with (the CI log's "Tool versions" step prints it); a much newer one
   can warn about lines CI accepts, or the other way round.
-- `python3`: a few assertions use it, and are skipped without it.
+- `python3` 3.9 or later: `scripts/check_docs.py` and a few assertions use it.
 
 ```bash
 git clone https://github.com/nagameTW/pr-reviewer.git
 cd pr-reviewer
-bash tests/run-all.sh
+./scripts/check.sh
 ```
 
 ## Before you open a pull request
 
-Run the same command CI runs:
+Run the same script CI runs:
 
 ```bash
-bash tests/run-all.sh
+./scripts/check.sh
 ```
 
-It must end with `ALL PASS`. It prints the versions of bash, gh, git, jq and
+It must end with `check: all passed`. It runs `tests/run-all.sh`, which must end
+with `ALL PASS`, and then `scripts/check_docs.py`. The second script checks the
+links in the Markdown files. It also checks that the code blocks and headings of
+`README.md` and `README.zh-TW.md` match, so change both files together.
+
+`tests/run-all.sh` prints the versions of bash, gh, git, jq and
 flock, then runs `bash -n` on every script, `shellcheck -S warning`, and every
 `tests/*.test.sh`. Each test runs with the bash that runs `run-all.sh`. It
 finds the scripts with `git ls-files`, so `git add` a new script before you
-run it. A ZIP download of the repo fails at that step, so run the command in a
+run it. A ZIP download of the repo fails at that step, so run the script in a
 `git clone`.
 
-CI runs the command on Ubuntu, and on macOS with `/bin/bash`, which is bash
+CI runs the script on Ubuntu, and on macOS with `/bin/bash`, which is bash
 3.2. A script that works on a newer bash can fail there. Bash 3.2 has no
 `mapfile` and no associative arrays. It also ends a `$( )` at the first `)` it
 counts, so a `case` pattern inside `$( )` needs a leading `(`, and a comment
@@ -98,7 +107,24 @@ the suite in the `bash:3.2` Docker image.
 ## Commits
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org):
-`feat:`, `fix:`, `docs:`, `test:`, `chore:`, and so on.
+`feat:`, `fix:`, `docs:`, `test:`, `chore:`, and so on. Name a branch
+`<type>/<topic>`, for example `fix/empty-config`. If users must change a command
+or a setting, put `!` before the colon and say what they must do.
+
+## Using AI tools
+
+AI tools are welcome. You are responsible for what you submit.
+
+- Say in the pull request or issue if AI helped, which tool, and how much.
+  Spelling and grammar fixes do not need this.
+- Explain the change in your own words. Do not paste AI replies into review
+  threads.
+- Run the code and the checks yourself. Say what you ran and what happened.
+- Do not let an agent or a bot open issues, pull requests or comments on its
+  own.
+
+I may close reports or pull requests that do not follow this, without a full
+review. Your English does not need to be perfect. Translation tools are fine.
 
 ## Reporting bugs and asking for features
 
