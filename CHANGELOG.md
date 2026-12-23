@@ -28,8 +28,8 @@ Before you upgrade from 0.2.2:
 - `docs/agent-install.md` has the install steps for a coding agent, and
   `AGENTS.md` has the rules for one that changes this repository.
 - `README.zh-TW.md` is a translation of the README.
-- New pages: `docs/install.md`, `docs/how-it-reviews.md`,
-  `docs/trust-cost-limits.md`, `docs/comparison.md`, `docs/github-app.md`,
+- New pages: `docs/install.md`, `docs/configuration.md`, `docs/operations.md`,
+  `docs/how-it-reviews.md`, `docs/trust-cost-limits.md`, `docs/comparison.md`, `docs/github-app.md`,
   `docs/windows.md` and `docs/demo.md`.
 - CI runs the tests on macOS with bash 3.2, checks the links in the docs and
   checks the workflow files. `scripts/check.sh` runs the tests and the docs check
