@@ -72,7 +72,7 @@ prreview version
 prreview 0.3.0
 ```
 
-若出現 `command not found: prreview` 或 `prreview: command not found`，把該資料夾加入 `PATH`，再開啟新的終端機。使用 bash 時，把 `~/.zshrc` 改成 `~/.bashrc`。
+若出現 `command not found: prreview` 或 `prreview: command not found`，執行下一個指令，把 `~/.local/bin` 加入 `PATH`，再開啟新的終端機。使用 bash 時，把 `~/.zshrc` 改成 `~/.bashrc`。
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
@@ -80,13 +80,13 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 
 在 macOS 上，不要把 clone 放在 `~/Documents`、`~/Desktop`、`~/Downloads` 或 iCloud Drive，背景服務無法讀取這些資料夾。
 
-**2. 執行 setup。**每次只問一個問題，按 Enter 沿用括號內的值。至少列入一個自己擁有的 repo。在 **Background service** 一項回答 `n`。
+**2. 執行 setup**。每次只問一個問題，按 Enter 沿用括號內的值。至少列入一個自己擁有的 repo。在 **Background service** 一項回答 `n`。
 
 ```bash
 prreview setup
 ```
 
-**3. 對已列出 repo 中的一個測試 PR 執行審查。**把 `you/repo#12` 換成該 PR。此步驟發出真實的模型呼叫，並以 `gh` 帳號貼出留言。執行成功時，終端機先印出留言的連結，再印出 `ROUND USAGE` 與花費。
+**3. 對已列出 repo 中的一個測試 PR 執行審查**。把 `you/repo#12` 換成該 PR。此步驟發出真實的模型呼叫，並以 `gh` 帳號貼出留言。執行成功時，終端機先印出留言的連結，再印出 `ROUND USAGE` 與花費。
 
 ```bash
 prreview once --pr you/repo#12

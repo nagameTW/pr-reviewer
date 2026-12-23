@@ -70,7 +70,7 @@ Expected output:
 prreview 0.3.0
 ```
 
-If you see `command not found: prreview` or `prreview: command not found`, add the folder to your `PATH`. Then open a new terminal. In bash, write `~/.bashrc` in place of `~/.zshrc`.
+If you see `command not found: prreview` or `prreview: command not found`, run the next command to add `~/.local/bin` to your `PATH`. Then open a new terminal. In bash, write `~/.bashrc` in place of `~/.zshrc`.
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
