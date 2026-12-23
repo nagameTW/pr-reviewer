@@ -31,7 +31,7 @@ chmod +x "$TMP/gh"
 GH="$TMP/gh"
 export CLONE_LOG="$TMP/gh.log"
 
-reset() { rm -rf "$TMP/root"; : > "$CLONE_LOG"; export CLONE_RC=0; }
+reset() { rm -rf "${TMP:?}/root"; : > "$CLONE_LOG"; export CLONE_RC=0; }
 
 # --- a missing directory is cloned ---
 reset
