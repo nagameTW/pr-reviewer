@@ -55,6 +55,11 @@ Using a coding agent? Give it [docs/agent-install.md](docs/agent-install.md).
 
 ```bash
 git clone --branch v0.3.0 https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
+```
+
+Git prints a note about a "detached HEAD". That is expected for a release. Then add the command. You can run this step again at any time:
+
+```bash
 mkdir -p ~/.local/bin && ln -sf ~/pr-reviewer/prreview ~/.local/bin/prreview
 ```
 

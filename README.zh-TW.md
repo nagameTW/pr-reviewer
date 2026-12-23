@@ -57,6 +57,11 @@ pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑
 
 ```bash
 git clone --branch v0.3.0 https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
+```
+
+Git 會印出「detached HEAD」的說明，這是下載指定版本時的正常訊息。接著建立指令連結，此步驟可以重複執行：
+
+```bash
 mkdir -p ~/.local/bin && ln -sf ~/pr-reviewer/prreview ~/.local/bin/prreview
 ```
 
