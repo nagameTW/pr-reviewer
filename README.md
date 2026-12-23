@@ -8,11 +8,15 @@
   <p><a href="README.md">English</a> | <a href="README.zh-TW.md">繁體中文</a></p>
 </div>
 
-pr-reviewer reviews pull requests on your own machine, with your own Claude Code login. It needs no GitHub Action, no App, no webhook and no repo admin rights.
+pr-reviewer reviews GitHub pull requests on your own machine with your Claude Code login, and posts the result as one comment. It needs no GitHub Action, no webhook and no repo admin rights.
 
-It watches the repos you list. One round is one pass that picks the PRs to review and posts the comments. In a round, for each new head of an open PR from a [trusted author](docs/operations.md#whose-prs-it-reviews), it asks headless [Claude Code](https://code.claude.com/docs/en/overview) for a review. Then it posts one comment with a verdict (Approved or Changes requested) and the findings.
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Recording of a terminal and a PR page. prreview once reviews a test PR and posts a comment with the verdict Changes requested and three blocking findings, one of them a CRITICAL SQL injection. After two fix commits, the last comment says Approved." width="600">
+</p>
 
-Comments come from your own `gh` account, or from a [GitHub App](docs/github-app.md) if you set one up. It is a set of bash scripts that call `gh`, `git`, `jq` and `claude`. To see a real run and a real comment, read the [demo page](docs/demo.md).
+It watches the repos you list. One round is one pass that picks the PRs to review and posts the comments. In a round, for each new head (the newest commit) of an open PR from a [trusted author](docs/operations.md#whose-prs-it-reviews), it asks headless [Claude Code](https://code.claude.com/docs/en/overview) for a review. Then it posts one comment with a verdict (Approved or Changes requested) and the findings.
+
+Comments come from your own `gh` account. To post under a separate bot name, you can set up a [GitHub App](docs/github-app.md), which is an account that GitHub gives to a program. The [demo page](docs/demo.md) describes the run in the recording and shows a full comment.
 
 ## Safety and cost
 
@@ -21,7 +25,9 @@ Comments come from your own `gh` account, or from a [GitHub App](docs/github-app
 - It only comments. It never approves a PR and never merges one.
 - The model can only read. It gets `Read`, `Grep` and `Glob` in a separate working directory (a git worktree) of each PR. The PR code never runs.
 - Run it on a machine only you use. The service runs with your `gh` login and your Claude Code login.
-- By default it skips fork PRs whose author is not on your trusted list. `prreview once --pr` reviews any PR you name, and `PRREVIEW_GATE_FORK_PRS=1` reviews all fork PRs ([the rule](docs/trust-cost-limits.md#trust)).
+- It sends the code of each PR it reviews to Anthropic, through Claude Code.
+- It writes to `~/pr-reviewer`, `~/.local/bin/prreview`, and the `pr-reviewer` folders in `~/.config`, `~/.cache` and `~/.local/state`. `prreview start` also adds a background service for your user. [How to remove it](docs/operations.md#removing-it).
+- By default it skips fork PRs whose author is not on your trusted list. `prreview once --pr` reviews any PR you name, and the [setting](#settings) `PRREVIEW_GATE_FORK_PRS=1` reviews all fork PRs ([the rule](docs/trust-cost-limits.md#trust)).
 - It uses your Claude Code login, so reviews count against your usage limits. Reviewing the demo PR cost $0.54 for round 1 and $1.14 for three rounds.
 
 ## Status and limits
@@ -29,6 +35,7 @@ Comments come from your own `gh` account, or from a [GitHub App](docs/github-app
 - Pre-1.0. Anything can change between versions. Read [CHANGELOG.md](CHANGELOG.md) before you upgrade.
 - No one has counted how many bugs it finds or how many false alarms it raises.
 - GitHub only. It runs on macOS, Linux and WSL2. CI does not test WSL2.
+- Use another tool when you need a required check that blocks a merge, when several people share one Claude login, or when the code may not go to Anthropic. [docs/comparison.md](docs/comparison.md) compares the options.
 
 ## Requirements
 
@@ -42,23 +49,47 @@ Comments come from your own `gh` account, or from a [GitHub App](docs/github-app
 
 ## Quick start
 
+Using a coding agent? Give it [docs/agent-install.md](docs/agent-install.md).
+
 **1. Get the code and put `prreview` on your `PATH`** ([details](docs/install.md#1-get-the-code)).
 
 ```bash
-git clone https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
-mkdir -p ~/.local/bin && ln -s ~/pr-reviewer/prreview ~/.local/bin/prreview
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc   # bash: ~/.bashrc
+git clone --branch v0.3.0 https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
 ```
 
-Skip the last line if `~/.local/bin` is already on your `PATH`. Otherwise open a new terminal. Without the link, run `~/pr-reviewer/prreview` where this page says `prreview`. On macOS, do not clone into `~/Documents`, `~/Desktop`, `~/Downloads` or iCloud Drive. The service cannot read those folders.
+Git prints a note about a "detached HEAD". That is expected for a release. Then add the command. You can run this step again at any time:
 
-**2. Run the setup.** List at least one repo that you own. At **Background service**, answer `n`.
+```bash
+mkdir -p ~/.local/bin && ln -sf ~/pr-reviewer/prreview ~/.local/bin/prreview
+```
+
+Check that it works:
+
+```bash
+prreview version
+```
+
+Expected output:
+
+```text
+prreview 0.3.0
+```
+
+If you see `command not found: prreview` or `prreview: command not found`, run the next command to add `~/.local/bin` to your `PATH`. Then open a new terminal. In bash, write `~/.bashrc` in place of `~/.zshrc`.
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+On macOS, do not clone into `~/Documents`, `~/Desktop`, `~/Downloads` or iCloud Drive. The service cannot read those folders.
+
+**2. Run the setup.** It asks one question at a time, and Enter keeps the value in brackets. List at least one repo that you own. At **Background service**, answer `n`.
 
 ```bash
 prreview setup
 ```
 
-**3. Review one test PR** from a listed repo. Replace `you/repo#12` with your PR. This makes real model calls and posts a comment as your `gh` account.
+**3. Review one test PR** from a listed repo. Replace `you/repo#12` with your PR. This makes real model calls and posts a comment as your `gh` account. When it succeeds, the terminal prints the link of the comment and then a `ROUND USAGE` line with the cost.
 
 ```bash
 prreview once --pr you/repo#12
@@ -94,10 +125,13 @@ To remove everything, see [Removing it](docs/operations.md#removing-it).
 
 ## Upgrading
 
+Replace `vX.Y.Z` with a version from the [releases page](https://github.com/nagameTW/pr-reviewer/releases).
+
 ```bash
 cd ~/pr-reviewer
-git pull --ff-only
-prreview setup
+git fetch --tags origin
+git checkout vX.Y.Z
+./prreview setup
 ```
 
 Press Enter at every question to keep your answers. See [Upgrading](docs/install.md#upgrading) for what changes between versions.
@@ -126,19 +160,21 @@ Each finding has a severity: CRITICAL, HIGH, MEDIUM or LOW, from highest to lowe
 
 ## Settings
 
-`prreview setup` writes your settings to `~/.config/pr-reviewer/config`. The environment can override them, except `PATH`: the value that setup recorded in the file wins. Two things are required: `PRREVIEW_GATE_REPOS`, the list of repos, and the sensitive-data patterns file, which `prreview setup` writes. [docs/configuration.md](docs/configuration.md) lists every setting and its default.
+`prreview setup` writes your settings to `~/.config/pr-reviewer/config`. An environment variable (a value set in your shell) of the same name overrides the file, except `PATH`: the value that setup recorded in the file wins. Two things are required: `PRREVIEW_GATE_REPOS`, the list of repos, and the sensitive-data patterns file, which `prreview setup` writes. [docs/configuration.md](docs/configuration.md) lists every setting and its default.
 
 ## Repository structure
 
-```
+```text
 ├── prreview                  # The command line
 ├── review-loop.sh            # Checks once a minute, starts rounds
 ├── pr-autoreview.sh          # One round
 ├── checks/                   # The 13 checklist items
 ├── lib/                      # Shared bash code
 ├── tests/                    # Tests
+├── scripts/check.sh          # Runs every check, as CI does
 ├── docs/
 │   ├── install.md            #   Install, set up, start, upgrade
+│   ├── agent-install.md      #   Install steps for a coding agent
 │   ├── configuration.md      #   Every setting, your own checks
 │   ├── operations.md         #   A round in detail, failures, removal
 │   ├── how-it-reviews.md     #   The checklist, severity, diagrams
@@ -156,10 +192,10 @@ Each finding has a severity: CRITICAL, HIGH, MEDIUM or LOW, from highest to lowe
 ## Development
 
 ```bash
-bash tests/run-all.sh
+./scripts/check.sh
 ```
 
-That command runs `bash -n`, `shellcheck -S warning` and every `tests/*.test.sh`. It needs no network, no `gh` and no model. See [CONTRIBUTING.md](CONTRIBUTING.md).
+That command runs the lint step, the tests and the check of the docs. It needs no network, no `gh` and no model. Bug reports and small fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 

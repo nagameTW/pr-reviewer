@@ -11,18 +11,19 @@ Report privately through GitHub's security advisories:
 
 **https://github.com/nagameTW/pr-reviewer/security/advisories/new**
 
-Please do not open a public issue for a security problem. Expect a first
-response within a few days. Once there is a fix, I will agree on the
-disclosure timing with you.
+Please do not open a public issue for a security problem. One person maintains
+this project in their spare time. Replies are best effort, and there is no
+fixed response time. Once there is a fix, I will agree on the disclosure
+timing with you.
 
-The useful details are the commit you ran, the `PRREVIEW_*` settings that differ
+The useful details are the version or commit you ran, the `PRREVIEW_*` settings that differ
 from the defaults, and a pull request (title, description and diff) that
 reproduces it. Redact tokens, hostnames and anything your sensitive-patterns
 file would have caught before you send it.
 
 ## Supported versions
 
-The project is pre-1.0, so only the latest commit on `main` gets fixes.
+The project is pre-1.0, so only the latest release gets fixes.
 
 ## The security model
 
@@ -220,8 +221,7 @@ PR is M, C, H. M is the merge base, C adds a change, and H reverts C, so the
 net diff of the PR is empty. When C reaches the default branch through
 another PR, the merge base moves to C and the net diff becomes the revert of
 C. The head commit H, the title, the description and the base branch name
-have not changed, so the key stays the same and no new review runs. Version
-0.3.0 will add the merge base commit ID to the key of every PR.
+have not changed, so the key stays the same and no new review runs.
 
 **The cooldown limits edits, not pushes to the PR branch.** An edit of a PR's
 title, description or base branch changes the review key and asks for a new

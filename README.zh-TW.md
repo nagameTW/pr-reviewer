@@ -10,11 +10,15 @@
 
 本文件譯自英文版，內容以英文版為準。
 
-pr-reviewer 在使用者自己的機器上審查 Pull request，審查時沿用使用者本人的 Claude Code 登入。pr-reviewer 不需要在 GitHub 上設定任何自動化功能，也不需要 repo 的管理員權限。
+pr-reviewer 在使用者自己的機器上，以本人的 Claude Code 登入審查 GitHub PR，並把結果貼成一則留言。不需要 GitHub Action 與 webhook，也不需要 repo 的管理員權限。
 
-pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑出要審查的 PR，並貼出留言。一輪之中，pr-reviewer 檢查[受信任作者](docs/operations.md#whose-prs-it-reviews)開啟的 PR。PR 每出現新的 head，就以無介面模式呼叫 [Claude Code](https://code.claude.com/docs/en/overview) 執行審查。審查完成後，pr-reviewer 貼出一則留言，內含審查結果（核准或要求修改）與問題清單。
+<p align="center">
+  <img src="docs/images/demo.gif" alt="終端機與 PR 頁面的錄影。prreview once 審查一個測試 PR 並貼出留言，結果是 Changes requested，列出三個擋下核准的問題，其中一個是 CRITICAL 的 SQL injection。推送兩次修正後，最後一則留言顯示 Approved。" width="600">
+</p>
 
-留言以使用者自己的 `gh` 帳號發出。若已設定 [GitHub App](docs/github-app.md)，改由該 App 發出。pr-reviewer 是一組呼叫 `gh`、`git`、`jq` 與 `claude` 的 bash 腳本。真實的執行過程與留言見[展示頁](docs/demo.md)。
+pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑出要審查的 PR，並貼出留言。一輪之中，pr-reviewer 檢查[受信任作者](docs/operations.md#whose-prs-it-reviews)開啟的 PR。PR 每出現新的 head（最新的 commit），就以無介面模式呼叫 [Claude Code](https://code.claude.com/docs/en/overview) 執行審查。審查完成後，pr-reviewer 貼出一則留言，內含審查結果（核准或要求修改）與問題清單。
+
+留言以使用者自己的 `gh` 帳號發出。若要改用獨立的機器人名稱，可以設定 [GitHub App](docs/github-app.md)，也就是 GitHub 提供給程式使用的帳號。[展示頁](docs/demo.md)說明錄影中的執行過程，並附一則完整的留言。
 
 ## 安全與成本
 
@@ -23,7 +27,9 @@ pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑
 - 只留言。pr-reviewer 不核准 PR，也不合併 PR。
 - 模型只能讀取。他只能在每個 PR 專屬的獨立工作目錄（git worktree）中使用 `Read`、`Grep` 與 `Glob`。PR 的程式碼不會執行。
 - 請在只有使用者本人使用的機器上執行。服務使用使用者的 `gh` 登入與 Claude Code 登入。
-- 預設略過來自 fork、且作者不在受信任名單的 PR。`prreview once --pr` 會審查使用者指定的任何 PR，設定 `PRREVIEW_GATE_FORK_PRS=1` 則審查所有 fork PR（[完整規則](docs/trust-cost-limits.md#trust)）。
+- 受審查 PR 的程式碼會經由 Claude Code 傳送到 Anthropic。
+- 寫入的位置是 `~/pr-reviewer`、`~/.local/bin/prreview`，以及 `~/.config`、`~/.cache` 與 `~/.local/state` 內的 `pr-reviewer` 資料夾。`prreview start` 另外為目前的使用者新增背景服務。[移除方式](docs/operations.md#removing-it)。
+- 預設略過來自 fork、且作者不在受信任名單的 PR。`prreview once --pr` 會審查使用者指定的任何 PR，[設定](#設定) `PRREVIEW_GATE_FORK_PRS=1` 則審查所有 fork PR（[完整規則](docs/trust-cost-limits.md#trust)）。
 - pr-reviewer 使用使用者的 Claude Code 登入，因此審查計入使用者的用量上限。審查展示用的 PR，第一輪花費 $0.54，三輪共花費 $1.14。
 
 ## 狀態與限制
@@ -31,6 +37,7 @@ pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑
 - 1.0 之前。版本之間任何內容都可能改變。升級前請閱讀 [CHANGELOG.md](CHANGELOG.md)。
 - 尚無人統計 pr-reviewer 找出多少 bug，也尚無人統計誤報的數量。
 - 只支援 GitHub。可在 macOS、Linux 與 WSL2 上執行。CI 不測試 WSL2。
+- 下列情況適合改用其他工具：需要能擋下合併的必要檢查、多人共用一個 Claude 登入，或程式碼不可傳送到 Anthropic。各工具的比較見 [docs/comparison.md](docs/comparison.md)。
 
 ## 需求
 
@@ -44,23 +51,47 @@ pr-reviewer 監看使用者列出的 repo。一輪指一次完整的處理：挑
 
 ## 快速開始
 
+使用 coding agent 安裝時，把 [docs/agent-install.md](docs/agent-install.md) 交給他。
+
 **1. 取得程式碼，並把 `prreview` 放進 `PATH`**（[細節](docs/install.md#1-get-the-code)）。
 
 ```bash
-git clone https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
-mkdir -p ~/.local/bin && ln -s ~/pr-reviewer/prreview ~/.local/bin/prreview
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc   # bash 改用 ~/.bashrc
+git clone --branch v0.3.0 https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
 ```
 
-若 `~/.local/bin` 已在 `PATH` 內，略過最後一行。否則開啟新的終端機。不建立連結時，把本頁的 `prreview` 換成 `~/pr-reviewer/prreview`。在 macOS 上，不要把 clone 放在 `~/Documents`、`~/Desktop`、`~/Downloads` 或 iCloud Drive，背景服務無法讀取這些資料夾。
+Git 會印出「detached HEAD」的說明，這是下載指定版本時的正常訊息。接著建立指令連結，此步驟可以重複執行：
 
-**2. 執行 setup。**至少列入一個自己擁有的 repo。在 **Background service** 一項回答 `n`。
+```bash
+mkdir -p ~/.local/bin && ln -sf ~/pr-reviewer/prreview ~/.local/bin/prreview
+```
+
+確認安裝成功：
+
+```bash
+prreview version
+```
+
+預期輸出：
+
+```text
+prreview 0.3.0
+```
+
+若出現 `command not found: prreview` 或 `prreview: command not found`，執行下一個指令，把 `~/.local/bin` 加入 `PATH`，再開啟新的終端機。使用 bash 時，把 `~/.zshrc` 改成 `~/.bashrc`。
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+在 macOS 上，不要把 clone 放在 `~/Documents`、`~/Desktop`、`~/Downloads` 或 iCloud Drive，背景服務無法讀取這些資料夾。
+
+**2. 執行 setup**。每次只問一個問題，按 Enter 沿用括號內的值。至少列入一個自己擁有的 repo。在 **Background service** 一項回答 `n`。
 
 ```bash
 prreview setup
 ```
 
-**3. 對已列出 repo 中的一個測試 PR 執行審查。**把 `you/repo#12` 換成該 PR。此步驟發出真實的模型呼叫，並以 `gh` 帳號貼出留言。
+**3. 對已列出 repo 中的一個測試 PR 執行審查**。把 `you/repo#12` 換成該 PR。此步驟發出真實的模型呼叫，並以 `gh` 帳號貼出留言。執行成功時，終端機先印出留言的連結，再印出 `ROUND USAGE` 與花費。
 
 ```bash
 prreview once --pr you/repo#12
@@ -96,10 +127,13 @@ prreview start
 
 ## 升級
 
+把 `vX.Y.Z` 換成 [releases 頁面](https://github.com/nagameTW/pr-reviewer/releases)列出的版本。
+
 ```bash
 cd ~/pr-reviewer
-git pull --ff-only
-prreview setup
+git fetch --tags origin
+git checkout vX.Y.Z
+./prreview setup
 ```
 
 所有問題都按 Enter，即可保留原本的答案。各版本之間的變更見[升級說明](docs/install.md#upgrading)。
@@ -128,31 +162,33 @@ pr-reviewer 依一份 13 個項目的檢查清單審查 diff。每個項目是 `
 
 ## 設定
 
-`prreview setup` 把設定寫到 `~/.config/pr-reviewer/config`。環境變數可覆寫設定檔，`PATH` 除外：`PATH` 以 setup 記錄在設定檔內的值為準。必填的有兩項：`PRREVIEW_GATE_REPOS`（repo 清單），以及敏感資料的 patterns 檔，由 `prreview setup` 寫入。[docs/configuration.md](docs/configuration.md) 列出每項設定及其預設值。
+`prreview setup` 把設定寫到 `~/.config/pr-reviewer/config`。同名的環境變數（在 shell 中設定的值）優先於設定檔，`PATH` 除外：`PATH` 以 setup 記錄在設定檔內的值為準。必填的有兩項：`PRREVIEW_GATE_REPOS`（repo 清單），以及敏感資料的 patterns 檔，由 `prreview setup` 寫入。[docs/configuration.md](docs/configuration.md) 列出每項設定及其預設值。
 
 ## 專案結構
 
-```
-├── prreview                  # 命令列程式
-├── review-loop.sh            # 每分鐘檢查一次，需要時執行一輪
-├── pr-autoreview.sh          # 一輪審查
-├── checks/                   # 13 個檢查項目
-├── lib/                      # 共用的 bash 程式碼
-├── tests/                    # 測試
+```text
+├── prreview                  # The command line
+├── review-loop.sh            # Checks once a minute, starts rounds
+├── pr-autoreview.sh          # One round
+├── checks/                   # The 13 checklist items
+├── lib/                      # Shared bash code
+├── tests/                    # Tests
+├── scripts/check.sh          # Runs every check, as CI does
 ├── docs/
-│   ├── install.md            #   安裝、setup、啟動、升級
-│   ├── configuration.md      #   每項設定、自訂檢查項目
-│   ├── operations.md         #   一輪的細節、失敗處理、移除
-│   ├── how-it-reviews.md     #   檢查清單、嚴重度、圖表
-│   ├── trust-cost-limits.md  #   信任、成本、限制
-│   ├── github-app.md         #   以 GitHub App 身分留言
+│   ├── install.md            #   Install, set up, start, upgrade
+│   ├── agent-install.md      #   Install steps for a coding agent
+│   ├── configuration.md      #   Every setting, your own checks
+│   ├── operations.md         #   A round in detail, failures, removal
+│   ├── how-it-reviews.md     #   The checklist, severity, diagrams
+│   ├── trust-cost-limits.md  #   Trust, cost, limits
+│   ├── github-app.md         #   Post as a GitHub App
 │   ├── windows.md            #   WSL2
-│   ├── demo.md               #   展示與範例留言
-│   ├── comparison.md         #   與其他審查工具比較
-│   └── zh-TW/diagrams.md     #   繁體中文圖表
-├── SECURITY.md               # 安全模型
-├── CONTRIBUTING.md           # 如何參與貢獻
-└── CHANGELOG.md              # 各版本的變更
+│   ├── demo.md               #   Demo run and example comment
+│   ├── comparison.md         #   Other review tools
+│   └── zh-TW/diagrams.md     #   Diagrams for README.zh-TW.md
+├── SECURITY.md               # Security model
+├── CONTRIBUTING.md           # How to contribute
+└── CHANGELOG.md              # Changes per version
 ```
 
 `docs/` 內除 `zh-TW/diagrams.md` 之外，各頁只有英文版。
@@ -160,10 +196,10 @@ pr-reviewer 依一份 13 個項目的檢查清單審查 diff。每個項目是 `
 ## 開發
 
 ```bash
-bash tests/run-all.sh
+./scripts/check.sh
 ```
 
-該指令執行 `bash -n`、`shellcheck -S warning` 與每一個 `tests/*.test.sh`，不需要網路、`gh` 或模型。詳見 [CONTRIBUTING.md](CONTRIBUTING.md)。
+該指令執行 lint、測試與文件檢查，不需要網路、`gh` 或模型。歡迎回報 bug 與提交小型修正，送出前先讀 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 授權
 

@@ -350,7 +350,7 @@ want 'the title reminder still lists the valid types'  "$TITLE_REMINDER" \
 # comment gets worked around. DD is the doubled U+2014 as UTF-8 bytes.
 DD=$'\xe2\x80\x94\xe2\x80\x94'
 EMDASH_HITS="$(grep -lF -- "$DD" "${FILES[@]}" 2>/dev/null | while IFS= read -r f; do
-  grep -vE '^[[:space:]]*#' "$f" | grep -qF -- "$DD" && printf '%s\n' "$f"
+  grep -qF -- "$DD" <<<"$(grep -vE '^[[:space:]]*#' "$f")" && printf '%s\n' "$f"
 done)"
 if [ -n "$EMDASH_HITS" ]; then
   WORDING_MISSING="$WORDING_MISSING

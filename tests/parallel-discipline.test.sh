@@ -88,7 +88,7 @@ grep -q 'trap cleanup_job EXIT' <<<"$BODY" && ok "job traps its own cleanup" \
 # Dispatcher shape: a bare `wait` must follow the spawn loop — the
 # post-merge tripwire reads PR comments the jobs post, and the round
 # summary must not print before the work it summarises.
-awk '/review_job "\$PR" "\$WT_DIR" 2>&1/,/^wait$/' pr-autoreview.sh | grep -q '^wait$' \
+grep -q '^wait$' <<<"$(awk '/review_job "\$PR" "\$WT_DIR" 2>&1/,/^wait$/' pr-autoreview.sh)" \
   && ok "dispatcher reaps all jobs before the tripwire" \
   || bad "dispatcher reaps all jobs before the tripwire" "no bare wait after the spawn line"
 

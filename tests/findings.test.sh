@@ -1693,7 +1693,7 @@ grep -qF 'DIFF_APPLIED' <<<"$WIN" \
 # N_DROPPED_LINE_BLOCK from N_DROPPED_CITE can. A literal-string version of
 # this assertion broke on exactly that kind of reflow, with a message that
 # read as "protection gone" when nothing had changed.
-grep 'N_DROPPED_LINE_BLOCK' pr-autoreview.sh | grep -qF 'N_DROPPED_CITE=' \
+grep -qF 'N_DROPPED_CITE=' <<<"$(grep 'N_DROPPED_LINE_BLOCK' pr-autoreview.sh)" \
   || bad 'a line-dropped blocker blocks the approve flip' 'a line assigning N_DROPPED_CITE from N_DROPPED_LINE_BLOCK' 'none found'
 ok 'wired, defaulted off, guarded by DIFF_APPLIED, and feeding the no-flip guard'
 
