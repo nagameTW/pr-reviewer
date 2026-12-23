@@ -6,10 +6,12 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-Before you upgrade from 0.2.2:
+## [0.3.0] - 2026-12-23
+
+If you upgrade from 0.2.2:
 
 - PRs from forks are skipped unless you trust the author. To review all of them
-  as before, run `prreview set PRREVIEW_GATE_FORK_PRS 1`.
+  as before, run `./prreview set PRREVIEW_GATE_FORK_PRS 1` after the upgrade.
 - Upgrade by version tag now. See [Upgrading](docs/install.md#upgrading).
 
 ### Added
@@ -330,7 +332,8 @@ Before you upgrade from 0.2.2:
   maintainers. A doc finding on any other file keeps the reader the model
   gave it.
 
-[Unreleased]: https://github.com/nagameTW/pr-reviewer/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/nagameTW/pr-reviewer/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/nagameTW/pr-reviewer/releases/tag/v0.3.0
 [0.2.2]: https://github.com/nagameTW/pr-reviewer/releases/tag/v0.2.2
 [0.2.1]: https://github.com/nagameTW/pr-reviewer/releases/tag/v0.2.1
 [0.2.0]: https://github.com/nagameTW/pr-reviewer/releases/tag/v0.2.0

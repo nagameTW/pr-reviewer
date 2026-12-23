@@ -131,7 +131,7 @@ Replace `vX.Y.Z` with a version from the [releases page](https://github.com/naga
 cd ~/pr-reviewer
 git fetch --tags origin
 git checkout vX.Y.Z
-prreview setup
+./prreview setup
 ```
 
 Press Enter at every question to keep your answers. See [Upgrading](docs/install.md#upgrading) for what changes between versions.

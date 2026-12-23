@@ -105,13 +105,14 @@ prreview logs -f
 cd ~/pr-reviewer
 git fetch --tags origin
 git checkout vX.Y.Z
-prreview setup
+./prreview setup
 ```
 
 Replace `vX.Y.Z` with a version from the [releases page](https://github.com/nagameTW/pr-reviewer/releases). The same commands work for a clone that follows `main`. Press Enter at every question to keep your answers.
 
 - At the Checklist step, answer `y` to take the new built-in items. Enter declines them.
 - Setup restarts the service, because the loop keeps the old code until it restarts.
+- The steps of release 0.2.2 and earlier did not put `prreview` on your `PATH`. To add it, run the `mkdir` command of [step 1](#1-get-the-code).
 - If `claude --version` or `gh --version` is older than the minimum, setup stops. Update the tool. Then run setup again.
 
 From 0.3.0, the reviewer skips fork PRs unless the author is in `PRREVIEW_GATE_TRUSTED_AUTHORS`. Release 0.2.2 and earlier releases review every fork PR. `prreview status` shows how many PRs the reviewer skipped. Set `PRREVIEW_GATE_FORK_PRS=1` to bring back the old behavior.

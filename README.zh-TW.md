@@ -133,7 +133,7 @@ prreview start
 cd ~/pr-reviewer
 git fetch --tags origin
 git checkout vX.Y.Z
-prreview setup
+./prreview setup
 ```
 
 所有問題都按 Enter，即可保留原本的答案。各版本之間的變更見[升級說明](docs/install.md#upgrading)。
