@@ -37,9 +37,13 @@ Then install `gh` from [GitHub's package repository](https://github.com/cli/cli/
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
-mkdir -p ~/.local/bin && ln -s ~/pr-reviewer/prreview ~/.local/bin/prreview
+git clone --branch v0.3.0 https://github.com/nagameTW/pr-reviewer.git ~/pr-reviewer
+mkdir -p ~/.local/bin && ln -sf ~/pr-reviewer/prreview ~/.local/bin/prreview
 ```
+
+`--branch v0.3.0` selects a release. Git then prints a note about a "detached HEAD". That is expected.
+
+`prreview version` prints `prreview 0.3.0` when the install works.
 
 If `~/.local/bin` is not on your `PATH`, add it. A fresh macOS does not have it there. For zsh, run this command and open a new terminal:
 
@@ -99,17 +103,18 @@ prreview logs -f
 
 ```bash
 cd ~/pr-reviewer
-git pull --ff-only
+git fetch --tags origin
+git checkout vX.Y.Z
 prreview setup
 ```
 
-Press Enter at every question to keep your answers.
+Replace `vX.Y.Z` with a version from the [releases page](https://github.com/nagameTW/pr-reviewer/releases). The same commands work for a clone that follows `main`. Press Enter at every question to keep your answers.
 
 - At the Checklist step, answer `y` to take the new built-in items. Enter declines them.
 - Setup restarts the service, because the loop keeps the old code until it restarts.
 - If `claude --version` or `gh --version` is older than the minimum, setup stops. Update the tool. Then run setup again.
 
-From the release after 0.2.2, the reviewer skips fork PRs unless the author is in `PRREVIEW_GATE_TRUSTED_AUTHORS`. Release 0.2.2 and earlier releases review every fork PR. `prreview status` shows how many PRs the reviewer skipped. Set `PRREVIEW_GATE_FORK_PRS=1` to bring back the old behavior.
+From 0.3.0, the reviewer skips fork PRs unless the author is in `PRREVIEW_GATE_TRUSTED_AUTHORS`. Release 0.2.2 and earlier releases review every fork PR. `prreview status` shows how many PRs the reviewer skipped. Set `PRREVIEW_GATE_FORK_PRS=1` to bring back the old behavior.
 
 Items in your copy of the checklist keep their old wording. To see what a new version changed in them, run:
 

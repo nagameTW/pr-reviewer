@@ -9,7 +9,7 @@ Contents:
 
 ## Demo run
 
-The recording shows Run A. The waits are cut out. The run has three pushes and three rounds. Round 3 approves. Round 1 cost $0.54, and the three rounds cost $1.14.
+The recording shows Run A. The waits are cut out. The run has three pushes and three rounds. Round 3 approves. Round 1 cost $0.54, and the three rounds cost $1.14. The recording was made before 0.3.0. Since then, an Approved comment has one more line: "Automated review, not a GitHub approval."
 
 <details>
 <summary>Recording of Run A: three pushes, three rounds</summary>
