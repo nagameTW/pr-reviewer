@@ -8,21 +8,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
+  test-linux:
+    name: test (${{ matrix.os }})
     # 22.04 ships jq 1.6, which rejects some programs 1.7 accepts.
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Tool versions
         run: |
           bash --version | head -1
           shellcheck --version | sed -n 2p
           jq --version
-      - run: bash tests/run-all.sh
+      - run: bash scripts/check.sh
 
   test-macos:
     # /bin/bash on macOS is bash 3.2, and sed, date, stat and the other tools
@@ -35,6 +44,8 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install tools
         run: brew install jq gh flock shellcheck coreutils
       - name: Tool versions
@@ -42,4 +53,16 @@ jobs:
           /bin/bash --version | head -1
           shellcheck --version | sed -n 2p
           jq --version
-      - run: /bin/bash tests/run-all.sh
+      - run: /bin/bash scripts/check.sh
+
+  # One stable name for the branch ruleset, whatever the matrix contains.
+  test:
+    needs: [test-linux, test-macos]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$LINUX" = "success" && test "$MACOS" = "success"
+        env:
+          LINUX: ${{ needs.test-linux.result }}
+          MACOS: ${{ needs.test-macos.result }}

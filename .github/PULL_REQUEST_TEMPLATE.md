@@ -25,7 +25,11 @@
 
 ## Checklist
 
-- [ ] `bash tests/run-all.sh` ends with `ALL PASS`
+- [ ] `./scripts/check.sh` ends with `check: all passed`
 - [ ] New checks have a test that fails without them
 - [ ] If behavior or configuration changed, the README and `docs/configuration.md` describe the change
 - [ ] CHANGELOG.md has a line under `[Unreleased]`
+
+## AI use
+
+<!-- None, or the tool and how much it did. See CONTRIBUTING.md. -->
