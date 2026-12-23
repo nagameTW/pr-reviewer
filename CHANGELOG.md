@@ -6,293 +6,116 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+Before you upgrade from 0.2.2:
+
+- PRs from forks are skipped unless you trust the author. To review all of them
+  as before, run `prreview set PRREVIEW_GATE_FORK_PRS 1`.
+- Upgrade by version tag now. See [Upgrading](docs/install.md#upgrading).
+
 ### Added
 
-- CI runs the test suite on macOS with `/bin/bash`, which is bash 3.2. The
-  job installs jq, gh, flock, shellcheck and coreutils with Homebrew and does
-  not put the coreutils `gnubin` directory on `PATH`.
-- `prreview once --pr owner/repo#N` reviews one PR now, a fork PR included.
-  It reviews that PR and no other, and it waits for a running round with
-  `flock -w`. If it cannot get the lock in `PRREVIEW_GATE_ONCE_WAIT` seconds
-  (300 by default), it prints the reason and exits with code 75. It rejects
-  any value that is not `owner/repo#N` for a repository on your list. It
-  exits 0 only when the reviewer has a verdict (approve or request changes)
-  on the current head. A notice alone, such as the title format reminder or
-  the sensitive-data notice, gives 75 on every run. `PRREVIEW_GATE_ONCE_WAIT=0`
-  means do not wait: the round tries the lock once with `flock -n`.
-  `PRREVIEW_ONCE_PR` is set by `prreview once --pr` only. The loop clears it
-  for every round, and `prreview set` and the settings file refuse it.
-- `PRREVIEW_GATE_TRUSTED_AUTHORS` lists the logins whose fork PRs are
-  reviewed. `PRREVIEW_GATE_FORK_PRS=1` reviews every PR, as before.
-- `prreview status` shows how many PRs the last round skipped. A round that
-  skips PRs prints one `WARNING:` line with the count.
-- `README.zh-TW.md` is a translation of `README.md`. It states the same
-  facts.
-- `docs/how-it-reviews.md` lists the 13 checklist items with their default
-  severities, the security standards they cite, and what the reviewer does not
-  cover.
-- `docs/install.md`, `docs/trust-cost-limits.md` and `docs/demo.md` are new.
-  They hold the install steps, the trust, cost and limits text, and the demo
-  recording with the example comment. `docs/zh-TW/diagrams.md` holds the
-  diagrams for `README.zh-TW.md`.
+- `prreview once --pr owner/repo#N` reviews one PR now, a fork PR included. It
+  exits 0 when the PR has a verdict on its current head, 75 when there is no
+  verdict and no failure, and 1 when the PR is not open or cannot be read.
+  `PRREVIEW_GATE_ONCE_WAIT` sets how long it waits for a running round (300
+  seconds by default).
+- `PRREVIEW_GATE_TRUSTED_AUTHORS` lists the logins whose fork PRs are reviewed.
+  `PRREVIEW_GATE_FORK_PRS=1` reviews every fork PR.
+- `prreview status` shows how many PRs the last round skipped, and the round log
+  has a `WARNING:` line with the count.
+- `prreview version` and `prreview --version` print the installed release. Every
+  command takes `--help` and `-h`.
+- `docs/agent-install.md` has the install steps for a coding agent, and
+  `AGENTS.md` has the rules for one that changes this repository.
+- `README.zh-TW.md` is a translation of the README.
+- New pages: `docs/install.md`, `docs/how-it-reviews.md`,
+  `docs/trust-cost-limits.md`, `docs/comparison.md`, `docs/github-app.md`,
+  `docs/windows.md` and `docs/demo.md`.
+- CI runs the tests on macOS with bash 3.2, checks the links in the docs and
+  checks the workflow files. `scripts/check.sh` runs the tests and the docs check
+  on your machine.
 
 ### Changed
 
-- The comment lists the findings that do not block and are about tests,
-  conventions, wording, process, or a doc for maintainers or team members as
-  one item, `Tests, docs and process (N)`, when there are two or more. The
-  item holds one line for each finding with its severity, `path:line` and
-  issue. A HIGH finding, a finding that blocks, and a doc finding for
-  operators or users stay on their own lines. Only the display changes. The
-  count, the verdict, the follow-up tickets and the files that the next round
-  reads are the same as before.
-- `checks/02-security.md` states CC BY 3.0 for the OWASP Top 10:2025 page. It
-  said CC BY-SA 4.0.
-- `tests/run-all.sh` fails when `shellcheck` is not installed. It used to
-  skip the lint step. It prints the versions of bash, gh, git, jq and flock
-  first, and it runs every test with the bash that runs it.
-- `prreview setup` no longer installs the background service by default. The
-  question defaults to `n` while no service is installed, and to `y` once one
-  is, so pressing Enter keeps what you have. A new service reviews every open
-  PR in the listed repositories as soon as it starts, so installing it is now
-  a choice. To install it later, run `prreview start`.
-- The question that switches `gh` to `https` moved from the GitHub step to the
-  service. It is asked only when `gh` clones over `ssh` and you answer `y` to
-  the service question, or when `prreview start` installs the service from a
-  terminal. The switch changes `gh` for all programs, so a user who answers
-  `n` no longer sees it, and `gh config set` is not called. With no terminal
-  on stdin, `prreview start` prints the `gh config set` command and goes on.
-  It asks nothing when it starts a service that is installed.
-- The reviewer reviews only PRs from a trusted author. A PR is trusted when it
-  comes from a branch of the repository itself, when the author is in
-  `PRREVIEW_GATE_TRUSTED_AUTHORS`, or when `prreview once --pr` names it. A PR
-  from a fork is skipped otherwise, and nothing is posted on it. The round log
-  names a skipped PR by number only. One `gh pr list` call now reads the
-  number, the author, the fork flag and the labels, and the filter runs on that
-  answer, so a skipped PR gets no call of its own, except the disarm of an
-  armed auto-merge (see Security). The review job checks the
-  rule again before any model call. A PR that `prreview once --pr` names needs
-  only a whole number. Every other PR needs a number, a boolean fork flag, an
-  author object and a non-empty login. If one is missing or has the wrong
-  type, the PR is not trusted, even when its author is on the list. A PR whose
-  author account was deleted can come back with no login. The reviewer then
-  skips it, unless `prreview once --pr` names it. Set `PRREVIEW_GATE_FORK_PRS=1`
-  to bring back the old behavior. A fork PR that was open before the upgrade
-  keeps its earlier comment, and its new heads are skipped.
-- `prreview once --pr` exits 0 only when the reviewer has a verdict (approve
-  or request changes) on the current head, from this run or an earlier one.
-  Before, it also exited 0 for a draft and for a PR that a check skipped,
-  such as the title format check. Now it prints the reason and exits 75, the
-  code of a lock that stays held. A PR that is not open still exits 1. A
-  notice alone, such as the title format reminder, is not a verdict. It gives
-  75 on every run.
-- The loop starts a round only when an open PR passes the same rule. Before,
-  it counted every open PR, so one fork PR left open started a round each
-  minute, with the scan of merged PRs and up to ten reads each time. The count
-  reads `PRREVIEW_GATE_TRUSTED_AUTHORS` and `PRREVIEW_GATE_FORK_PRS` from the
-  same environment as the round, and it asks for up to 1000 PRs, as the round
-  does. The count applies the same rule, so a PR with a missing field or a
-  wrong type counts 0. A draft PR counts 0 too, because the round skips it.
-  Only a boolean `isDraft` that is true makes a PR a draft. If the field is
-  missing or has another type, the PR counts, and the round decides. The count
-  asks for `isDraft` in the same `gh pr list` call. With
-  `PRREVIEW_GATE_DISARM_AUTO_MERGE=1`, it asks for `autoMergeRequest` too, and
-  a skipped fork PR with auto-merge armed counts as work. The round then runs
-  within one interval and turns the auto-merge off. A list the loop cannot
-  read counts as work. The scan of merged PRs does not look at the author. The
-  count needs `jq`. If `jq` is
-  missing, the loop stops at startup and names it, as it does for the timeout
-  command.
-- The reviewer finds `gtimeout` and `gsha256sum` on its own. At startup it uses
-  `timeout` or `gtimeout` for deadlines. It uses `sha256sum`, `gsha256sum` or
-  `shasum -a 256` for the review key digest, whichever it finds first. When only
-  Homebrew's `g` names are on `PATH`, `prreview setup` on macOS no longer asks
-  you to put the coreutils `gnubin` directory on `PATH`. A machine with
-  coreutils missing but `shasum` present now passes the check too. The review
-  key is the same through all three hash commands, so no open PR is reviewed
-  again. If no timeout command or no hash command is found, the reviewer stops
-  at startup and names the missing tool.
-- A PR whose head is unchanged waits when its title, description or base
-  branch changed and the reviewer's last comment on the PR is younger than
-  `PRREVIEW_GATE_PR_COOLDOWN_MIN` minutes (10 by default). The log says why.
-  A push to the PR branch never waits. For a stacked PR, a push to the parent
-  branch can wait up to the cooldown, because the cooldown compares only the
-  PR head. `0` turns the wait off. A value that is not a whole
-  number is refused by `prreview set` and by the reviewer. `prreview once
-  --pr` ignores the cooldown, so a named PR still ends with a verdict or with
-  exit code 75. If the time of the comment cannot be read, the PR is reviewed
-  and the log says so. The reviewer keeps no file for this.
-- Every PR now gets its convention files from the newest commit of the default
-  branch. Before, a PR into the default branch got them at its merge base, and
-  only a PR based on another branch got the default branch's. The files are
-  `CLAUDE.md`, `AGENTS.md`, anything under `.claude/`, README, CONTRIBUTING and
-  `.github/review-checks.md`, and now also `CLAUDE.local.md` and `.mcp.json`.
-  The reviewer copies them after it applies the PR's diff, so a newer file on
-  the default branch cannot make the diff fail. A file the default branch
-  lacks is removed from the review tree, and a file only the default branch
-  has is added. Names match in any letter case, so an edit to `readme.md` is
-  reverted too. Before, only the exact case counted. A stacked PR that changes
-  README is reviewed with its diff applied now. Before, it fell back to a
-  review against the base branch. There is no switch to turn this off. An old
-  branch is reviewed with today's rules, and a PR is reviewed again under new
-  rules only when something else starts a new round. This is intended. A
-  symlink from a convention file now needs a target that git tracks under
-  any letter case of a convention name. The note to the model says that a path
-  the default branch lacks is absent from the tree. The log line about the
-  copy appears only when a convention file changed.
-- The README is shorter and the details moved to `docs/`. It names the tool
-  `prreview` throughout and has a four-step Quick start. "Safety and cost" and
-  "Status and limits" come before Requirements and Quick start, and the
-  Contents list is gone.
-  The settings summary lists names only. `docs/configuration.md` holds every
-  setting with its default, and `tests/prreview.test.sh` checks that file
-  instead of the README. `docs/operations.md` holds one round in detail,
-  failures and holds, and where the files live. `docs/github-app.md` and
-  `docs/windows.md` hold the App and WSL2 steps. `docs/comparison.md` is new.
-  The diagrams are light and dark SVGs that follow the reader's theme. They
-  live in `docs/how-it-reviews.md`. A table of the 13 checklist items replaces
-  `docs/images/checks.svg`. The install details moved to `docs/install.md`.
-  `docs/operations.md` has a new section, Command rules.
-- An Approved comment has a second banner line: "Automated review, not a
-  GitHub approval." A Changes requested banner is unchanged.
-- `README.zh-TW.md` uses plain wording. The body text of every diagram is
-  justified.
+- The reviewer reviews a PR only when its branch is in the repository itself, its
+  author is on your trusted list, or you name it with `prreview once --pr`. It
+  posts nothing on a skipped PR. A fork PR that was open before the upgrade keeps
+  its earlier comment, and its new commits are not reviewed. The loop also ignores
+  skipped PRs and drafts when it decides whether to start a round.
+- `prreview setup` no longer installs the background service unless you answer
+  `y`. To install it later, run `prreview start`. The question that switches `gh`
+  to `https` is asked only when you install the service.
+- After an edit of the title, description or base branch, a PR waits until the
+  reviewer's last comment is 10 minutes old. `PRREVIEW_GATE_PR_COOLDOWN_MIN`
+  changes the time, and `0` turns the wait off. A push to the PR branch never
+  waits. A push to the parent branch of a stacked PR can wait.
+- The convention files (such as `CLAUDE.md`, `AGENTS.md`, README and
+  CONTRIBUTING) now always come from the newest commit of the default branch. The
+  list now includes `CLAUDE.local.md` and `.mcp.json`, and names match in any
+  letter case. A stacked PR that changes the README is now reviewed with its diff
+  applied. An old branch is reviewed with the rules of today.
+- The reviewer finds `gtimeout`, `gsha256sum` and `shasum` on its own. On macOS,
+  the coreutils `gnubin` folder no longer has to be on your `PATH`.
+- An Approved comment now says "Automated review, not a GitHub approval."
+- Two or more findings that do not block and are about tests, conventions,
+  wording, process or maintainer docs are folded into one item. The count and the
+  verdict do not change.
+- The README is shorter. The details moved to `docs/`, and
+  `docs/configuration.md` lists every setting.
+- `tests/run-all.sh` fails when `shellcheck` is not installed.
+- `checks/02-security.md` states CC BY 3.0 for the OWASP Top 10:2025 page. It said
+  CC BY-SA 4.0.
 
 ### Fixed
 
-- Localization data files no longer count toward the 40-file limit that
-  triggers a split request. They are `.json`, `.yml`, `.yaml`, `.properties`
-  and `.toml` files under a directory such as `locales` or `i18n`, or under `messages` or
-  `lang` when the file name is an ISO 639-1 language code (`en.json`) or `messages`
-  and a code (`messages_de.properties`), and files with a translation extension such as `.po` or `.xlf`. The
-  reviewer still reads them in full, and the split request tells the author
-  how many files it left out of the count. Source files always count.
-- Every `prreview` command except `set` rejects an argument it does not take.
-  It prints `unknown argument: X` and the usage line of that command, exits
-  with code 2, and changes nothing. Before, `prreview uninstall --help` removed the
-  background service, and `prreview run --help` started the loop.
-- Every `prreview` command takes `--help` and `-h`. It prints the usage and
-  exits 0 with no side effect. `prreview set` checks only its first argument. `prreview version` and `prreview --version`
-  print the newest release in this file.
-- `prreview setup` does not start `gh auth login` when stdin is not a
-  terminal and gh is not logged in. It prints the command and stops at the
-  GitHub step. The same holds at the Claude Code login. At either step it
-  asks no "Try again?" question and exits with status 1, so a pipe that
-  always answers `y` no longer repeats the step for ever.
-- When `gh auth status` fails, "cannot see owner/repo with this gh login"
-  says to run `gh auth login`. The gate message "could not tell which GitHub
-  account" says it too, and it has no em dash.
-- `prreview set` with a name that is not a setting points to
-  `docs/configuration.md`.
-- When the editor for `prreview checks add` does not run, the error names
-  `EDITOR` and `VISUAL`.
-- Review findings often cited the wrong line. The model read the raw diff
-  with the Read tool, which prints a line number in front of each line, and
-  it copied that number instead of the line in the source file. In a bench of
-  404 findings, about 82 cited a line of the diff file, and 46 of those
-  pointed past the end of the file. The review, the red team and the
-  second-round check now read a copy of the diff where each line starts with
-  a label. A context line or an added line starts with `NEW[n]`, where n is
-  its line in the file after the change. A removed line starts with
-  `NEW[-]`. The copy changes only the start of each line. The raw diff stays
-  as it is for `git apply`, the slice splitter and the file lists. If the
-  copy cannot be made, the log shows a `WARNING` and the model reads the raw
-  diff with the old line rule.
-- A finding whose line is past the end of the cited file now keeps its
-  severity and gets line 0, and the log shows the original line. This runs
-  only when the diff was applied to the tree. It drops no finding, so no
-  blocker changes status. `PRREVIEW_GATE_VERIFY_LINES`, which deletes such
-  findings, stays off by default.
-- A blocking finding that round two carries forward could not change its
-  line, so a wrong line stayed wrong in every later round. The round two
-  instructions now keep the file, severity and issue text, and keep the line
-  unless it is past the end of the file or is not the `NEW[...]` line of the
-  code the finding names. When slices give one carried finding two lines,
-  the merge keeps one finding, the first in slice order.
-- With `PRREVIEW_GATE_VERIFY_LINES=1`, the line-number check failed on bash
-  3.2, the bash that macOS ships. Bash 3.2 ended a command substitution at the
-  `)` of a `case` pattern and printed a syntax error. The loop that counts the
-  lines of each cited file now writes the pattern with a leading `(`. The check
-  is off by default.
-- A comment from an App that was not the reviewer, with the marker of a head
-  on its first line, stopped the review of that head for good. The marker is
-  computed from public fields, and a bot that repeats a command can print it.
-  Now the reviewer writes a `WARNING` line to the log and reviews the head.
-  After a switch from a GitHub App back to your own account, each head with
-  one App comment gets one new review, and the log has a warning for it.
-  Any number of such comments never stops a review.
-- A wrong App login list (`PRREVIEW_REVIEW_APP_SLUG`) hides the reviewer's own
-  comments from it, so each round would review and post again. The reviewer
-  now keeps a count on the machine: one line in the hold directory
-  (`PRREVIEW_GATE_HOLDOFF_DIR`) for each verdict it posted for a head. At two
-  verdicts for one head, the reviewer treats the head as handled until the
-  next push: no review, no model call, no job, and one `WARNING` line that
-  says it does not see its own comments and names the setting. No comment
-  author can change this count. The guard on an armed auto-merge still runs.
-  The count file stays while its PR is open. The reviewer removes it once its
-  PR is not open and the file is three days old or more, as it does the other
-  hold files. A repo with 1000 or more open
-  PRs keeps all its count files, because a list that long may omit an open
-  PR. Before a model call, the
-  reviewer checks that the hold directory can be written. If it cannot, or if the
-  file name cannot be built for the owner and repo, the reviewer skips the PR
-  and the round fails, so the failure alert runs. An owner login with an
-  underscore (Enterprise Managed User) is allowed. If
-  a record fails after a post, the post stays and the round fails. The count
-  file name holds the owner, the repo, the PR and the key, joined with `+`,
-  so two owners with the same repo name never share a count, and repo `r`
-  never shares one with repo `r-4`.
-  After a switch from an App back to your own account, a head that the
-  machine posted for twice stays stopped until the next push.
+- Findings often cited the wrong line, because the model copied the line number of
+  the diff file. The model now reads a diff with the source line number on each
+  line. In a bench of 404 findings on the old version, about 82 had this error.
+- A finding that cites a line past the end of the file keeps its severity and gets
+  line 0. The next round can now correct a wrong line of an open finding.
+- `prreview uninstall --help` removed the background service, and
+  `prreview run --help` started the loop. Commands now reject an argument that they
+  do not take, exit with code 2 and change nothing. `prreview set` still accepts any
+  value.
+- Localization files, such as `locales/en.json` and `.po` files, no longer count
+  toward the 40-file limit that triggers a split request. They are still reviewed.
+- `prreview setup` stops when `gh` or Claude Code is not logged in and there is no
+  terminal. It repeated the question for ever when a pipe answered `y`.
+- With `PRREVIEW_GATE_VERIFY_LINES=1`, the line check failed on bash 3.2, which
+  macOS ships.
+- A comment from another App that repeated the reviewer's hidden marker stopped the
+  review of that commit for good. Now the reviewer logs a warning and reviews it.
+  After a switch from a GitHub App back to your own account, each head with one App
+  comment gets one new review.
+- A wrong `PRREVIEW_REVIEW_APP_SLUG` made the reviewer post the same review every
+  round. It now stops after two verdicts for one head, until the next push, and the
+  log names the setting. This needs a hold directory that can be written. If it
+  cannot be written, the PR is skipped and the round fails.
+- Error messages are clearer when `gh` is not logged in, when a setting name is
+  wrong and when your editor does not start.
 
 ### Security
 
-- The reviewer now scans the title and body of the issue a PR links against
-  your sensitive patterns. The README already said so, but only the PR's own
-  title and description were scanned, and the linked issue text reached the
-  model without a scan. On a match, or when the scan cannot run, the reviewer
-  posts a "Review withheld" notice that does not quote the value, and it does
-  not review the PR. To get a new review, edit the issue, then push a commit
-  or edit the PR description.
-
-- A fork PR no longer reaches a model by default. Before, anyone who could
-  open a PR on a watched repository made the reviewer read the diff and call
-  the model, and each push to the PR or edit of its title or description
-  started another call on the operator's account. Now the reviewer skips a fork
-  PR unless the author is trusted or `prreview once --pr` names it. The rule
-  assumes that everyone who can push to the repository is trusted. A
-  repository whose workflows build branches from outside input breaks that
-  assumption.
-- With `PRREVIEW_GATE_DISARM_AUTO_MERGE=1`, the reviewer turns off an
-  auto-merge that is armed on a PR it skips because of its author. Before, a
-  skipped fork PR kept its auto-merge, and any approve could merge a head that
-  nobody had reviewed. The round now asks for `autoMergeRequest` in the same
-  `gh pr list` call. A skipped PR with armed auto-merge gets one
-  `gh pr merge --disable-auto` call and no other call. A skipped PR without it
-  gets none. Only a user with write access can arm auto-merge. The review job
-  does the same when a PR turns into a fork PR after the list. A head that an
-  earlier `prreview once --pr` reviewed also loses its auto-merge, because the
-  list does not show that review.
-- The reviewer escapes the model's words before it posts them. A pull request
-  can steer those words, and they go out under the reviewer's login. In the
-  summary, the findings, the follow-up tickets, the refutation notes and the
-  list of unverified items, the reviewer now puts a zero-width space into an
-  `@name` (so it does not notify), a line that starts with `/command` or `bors` (so a bot does not
-  read a command), the words `Automated review:` before a verdict emoji (so
-  they do not look like the banner), and a line that starts with `- **HIGH**`
-  or `- ~~**` (so a later round does not read it as a finding). An `@` in a
-  closed fenced code block and the file path of a finding stay as they are.
-  The sensitive-data scan now ignores U+200B, so the escape cannot hide a
-  match. Links and images are not changed.
-- The token of a GitHub App is now for the one repository of the PR. Before,
-  the token request had no body, and the token reached every repository of
-  the installation.
-- `SECURITY.md` has a paragraph on token scope. It says to give the reviewer
-  the smallest scope that reads the repositories and comments on pull
-  requests. It names the settings that need more: `PRREVIEW_GATE_TICKETS=1` and
-  `PRREVIEW_ALERT_REPO` need permission to open issues, and
-  `PRREVIEW_GATE_DISARM_AUTO_MERGE=1` needs write access to the repository. It
-  also says which login each of these calls uses.
+- A fork PR no longer reaches a model by default. Before, anyone who could open a
+  PR on a watched repository could start model calls on your account, one for each
+  push or edit. The new rule assumes that everyone who can push to the repository
+  is trusted.
+- The title and body of a linked issue are now scanned against your sensitive
+  patterns. Before, that text reached the model without a scan, although the README
+  said it was scanned. On a match, or when the scan cannot run, the reviewer posts
+  "Review withheld" without the value and does not review the PR. To get a new
+  review, edit the issue, then push a commit or edit the PR description.
+- With `PRREVIEW_GATE_DISARM_AUTO_MERGE=1`, the reviewer also turns off an
+  auto-merge that is armed on a PR it skips because of its author. Before, an
+  approval could merge a head that nobody had reviewed. A head that
+  `prreview once --pr` reviewed earlier loses its auto-merge too.
+- Model text is escaped before it is posted. An `@name` does not notify, a line such
+  as `/command` or `bors` does not reach a bot as a command, and text that looks like
+  a verdict or a finding is not read as one. Links and images are not changed.
+- The token of a GitHub App now covers only the repository of the PR. Before, it
+  covered every repository of the installation.
+- `SECURITY.md` lists the smallest token scope for each setting, and says that only
+  the latest release gets fixes.
 
 ## [0.2.2] - 2026-10-22
 
